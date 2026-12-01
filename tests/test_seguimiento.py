@@ -95,3 +95,64 @@ def test_seguimiento_una_vez_al_dia(monkeypatch, tmp_path):
     M.seguimiento_diario(datetime(2027, 1, 15, 11, 0, tzinfo=tz))   # ya hecho hoy
     M.seguimiento_diario(datetime(2027, 1, 16, 10, 0, tzinfo=tz))
     assert llamadas == [date(2027, 1, 15), date(2027, 1, 16)]
+
+
+# --- Código del proceso solo en el nombre del PDF (Ayto. de Las Rozas) ------------------------
+LAS_ROZAS = """<html><body>
+<h3>BO-03/2026 Bolsa de empleo temporal Ingeniero Técnico Informático</h3>
+<ul>
+<li><a href="https://www.lasrozas.es/sites/default/files/ANUNCIO%20LISTA%20PROVISIONAL%20BO-03-2026%2020261118%20firmado.pdf">Anuncio de listado provisional</a></li>
+</ul>
+<h3>BO-01/2026 Ingeniero Técnico Industrial</h3>
+<ul>
+<li><a href="https://www.lasrozas.es/sites/default/files/ANUNCIO%20LISTAS%20DEFINITIVAS%20ADMITIDOS%20Y%20EXCLUIDOS%20BO-01-2026.pdf">Anuncio de listas definitivas</a></li>
+</ul>
+</body></html>"""
+URL_ROZAS = "https://www.lasrozas.es/el-ayuntamiento/Convocatorias-en-plazo"
+DEFINITIVA = ('<li><a href="https://www.lasrozas.es/sites/default/files/ANUNCIO%20LISTAS%20DEFINITIVAS'
+              '%20BO-03-2026%20firmado.pdf">Anuncio de listas definitivas</a></li>')
+
+
+def _rozas():
+    import re
+    return S.Proceso(id="rozas", nombre="Bolsa ITI Las Rozas", fuentes=[], urls=[URL_ROZAS],
+                     buscar=re.compile(r"\bbo-0?3[-/ ]2026\b"))
+
+
+def test_codigo_en_el_nombre_del_pdf(monkeypatch, tmp_path):
+    enviados, store = _preparar(monkeypatch, tmp_path)
+    PAGINAS[URL_ROZAS] = LAS_ROZAS.encode()
+    # primera vez: un único resumen con lo que ya hay (solo lo de BO-03)
+    assert S.revisar(store, HOY, procesos=[_rozas()]) == 1
+    assert "Empiezo a vigilar" in enviados[0] and "listado provisional" in enviados[0]
+    assert "BO-01" not in enviados[0] and "definitivas" not in enviados[0]
+    # sale la lista definitiva de BO-03: aviso
+    PAGINAS[URL_ROZAS] = LAS_ROZAS.replace("</ul>", DEFINITIVA + "</ul>", 1).encode()
+    assert S.revisar(store, HOY, procesos=[_rozas()]) == 1
+    assert "Novedad en tu proceso" in enviados[-1] and "BO-03-2026" in enviados[-1]
+    assert S.revisar(store, HOY, procesos=[_rozas()]) == 0
+
+
+def test_pagina_dedicada_avisa_de_cualquier_enlace_nuevo(monkeypatch, tmp_path):
+    import re
+    enviados, store = _preparar(monkeypatch, tmp_path)
+    url = "https://sede.ejemplo.es/proceso-tic"
+    PAGINAS[url] = b'<ul><li><a href="/bases.pdf">Bases de la convocatoria</a></li></ul>'
+    p = S.Proceso(id="tic", nombre="TIC", buscar=re.compile("(?!)"), paginas=[url])
+    assert S.revisar(store, HOY, procesos=[p]) == 1 and "Empiezo a vigilar" in enviados[-1]
+    PAGINAS[url] = (b'<ul><li><a href="/bases.pdf">Bases de la convocatoria</a></li>'
+                    b'<li><a href="/admitidos.pdf">Lista provisional de admitidos y excluidos</a></li></ul>')
+    assert S.revisar(store, HOY, procesos=[p]) == 1
+    assert "Lista provisional de admitidos" in enviados[-1]
+
+
+def test_boe(monkeypatch, tmp_path):
+    import re
+    enviados, store = _preparar(monkeypatch, tmp_path)
+    monkeypatch.setattr(S, "_items_boe", lambda hoy: [
+        web.Item("UNIVERSIDADES. Resolución de 10 de enero de 2027, de la Universidad de Zaragoza, por la que se "
+                 "aprueba la relación de admitidos ... Escala de Técnicos Medios de Informática.", "https://boe.es/a"),
+        web.Item("UNIVERSIDADES. Resolución de la Universidad de Zaragoza, Escala Administrativa.", "https://boe.es/b")])
+    p = S.Proceso(id="unizar", nombre="Unizar", fuentes=["boe"],
+                  buscar=re.compile(r"(?=.*universidad de zaragoza)(?=.*informatica)"))
+    assert S.revisar(store, HOY, procesos=[p]) == 1 and "Técnicos Medios de Informática" in enviados[0]

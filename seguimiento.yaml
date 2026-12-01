@@ -9,7 +9,11 @@
 #   excluir   (opcional) expresión que descarta el anuncio aunque cumpla «buscar»
 #   hasta     (opcional) fecha a partir de la cual se deja de vigilar
 #   fuentes   ids de fuentes.yaml en las que mirar (sus sumarios del día)
-#   urls      (opcional) páginas concretas a mirar tal cual, sin seguir enlaces (tablones de anuncios...)
+#   urls      (opcional) páginas con varios procesos (tablones, listados del ayuntamiento...): avisa de los
+#             enlaces que cumplan «buscar», mirando también el nombre del PDF (ahí suele ir el código)
+#   paginas   (opcional) páginas propias del proceso: avisa de CUALQUIER enlace nuevo que aparezca
+#   La fuente especial «boe» mira el sumario II.B del BOE del día.
+#   La primera vez que se mira una página se manda un solo resumen de lo que ya hay publicado.
 
 - id: tai-dipu-guadalajara-2026
   nombre: Técnico/a Auxiliar Informática · Diputación de Guadalajara
@@ -33,3 +37,134 @@
   buscar: '(?=.*manises)(?=.*informatic)'
   hasta: 2027-12-31
   fuentes: [bop-valencia, dogv]
+
+
+# ---------------------------------------------------------------------------------------------
+# Comunidad de Madrid y ayuntamientos madrileños
+# ---------------------------------------------------------------------------------------------
+
+# Las listas de las bolsas solo se cuelgan en la web del Ayto.; el código BO-03-2026 va en el nombre del PDF.
+- id: bolsa-iti-las-rozas-2026
+  nombre: Bolsa Ingeniero/a Técnico/a Informático/a (BO-03/2026) · Ayto. de Las Rozas
+  buscar: '\bbo-0?3[-/ ]2026\b|(?=.*las rozas)(?=.*ingenier[oa]s? tecnic[oa]s? (en )?informatic)'
+  hasta: 2027-12-31
+  fuentes: [bocm]
+  urls:
+    - https://www.lasrozas.es/el-ayuntamiento/Convocatorias-en-plazo
+
+- id: tecnico-informatico-navalcarnero-2026
+  nombre: Técnico/a Informático/a (A1) · Ayto. de Navalcarnero
+  buscar: '(?=.*navalcarnero)(?=.*(informatic|ofertas? de empleo|proceso selectivo|admitid|tribunal))'
+  hasta: 2027-12-31
+  fuentes: [bocm, boe]
+
+- id: ts-tic-ayto-madrid-2026
+  nombre: Técnico/a Superior TIC (18 plazas) · Ayto. de Madrid
+  buscar: '(?=.*madrid)(?=.*tecnic[oa]/?a? superior (de tecnologias de la informacion|t\.?i\.?c))'
+  hasta: 2027-12-31
+  fuentes: [bocm, boe]
+
+- id: tse-tic-comunidad-madrid-2026
+  nombre: Técnico Superior Especialista TIC (A1) · Comunidad de Madrid
+  buscar: '(?=.*tecnicos superiores especialistas)(?=.*tecnologia de la informacion)'
+  hasta: 2027-12-31
+  fuentes: [bocm]
+  paginas:
+    - https://sede.comunidad.madrid/oferta-empleo/tecnologia-informacion-comunicaciones
+
+# ---------------------------------------------------------------------------------------------
+# Asturias
+# ---------------------------------------------------------------------------------------------
+- id: analista-tic-oviedo-2026
+  nombre: Analista TIC (laboral fijo, OEP 2026) · Ayto. de Oviedo
+  buscar: '(?=.*oviedo)(?=.*analista)'
+  excluir: 'universidad'
+  hasta: 2027-12-31
+  fuentes: [bopa, boe]
+
+- id: tecnico-gestion-oviedo-2026
+  nombre: Técnico/a de Gestión (A2) · Ayto. de Oviedo
+  buscar: '(?=.*oviedo)(?=.*tecnic[oa]s?(/a)?\W+(\w+\W+)?de\W+gestion)'
+  excluir: 'universidad|informatic|sistemas'
+  hasta: 2027-12-31
+  fuentes: [bopa]
+
+# ---------------------------------------------------------------------------------------------
+# Castilla y León
+# ---------------------------------------------------------------------------------------------
+- id: soporte-informatico-jcyl-2026
+  nombre: Técnico/a de Soporte Informático (C1) · Junta de Castilla y León
+  buscar: 'soporte informatico'
+  excluir: 'ayuntamiento|diputacion|universidad'
+  hasta: 2027-12-31
+  fuentes: [bocyl]
+  paginas:
+    - https://empleopublico.jcyl.es/web/jcyl/EmpleoPublico/es/Plantilla100Detalle/1284572429695/Convocatoria/1285699039552/Empleo
+
+- id: ts-informatica-jcyl-2026
+  nombre: Técnico/a Superior en Informática · Junta de Castilla y León
+  buscar: 'tecnic[oa]s?(/a)? superior(es)? (en |de )?informatica'
+  excluir: 'ayuntamiento|diputacion|universidad'
+  hasta: 2027-12-31
+  fuentes: [bocyl]
+
+- id: gestion-sistemas-ayto-leon-2026
+  nombre: Técnico/a de Gestión de Sistemas e Informática (A2) · Ayto. de León
+  buscar: '(?=.*leon)(?=.*(gestion de sistemas|sistemas e informatica))'
+  excluir: 'universidad|junta de castilla'
+  hasta: 2027-12-31
+  fuentes: [bop-leon, boe]
+
+# ---------------------------------------------------------------------------------------------
+# Andalucía
+# ---------------------------------------------------------------------------------------------
+- id: a12019-junta-andalucia
+  nombre: Cuerpo Superior Facultativo, opción TIC (A1.2019) · Junta de Andalucía
+  buscar: 'a1\.?2019|(?=.*superior facultativo)(?=.*(tecnologias de la informacion|informatica))'
+  hasta: 2027-12-31
+  fuentes: [boja]
+
+- id: analista-informatico-ayto-sevilla-2026
+  nombre: Técnico/a Superior Analista Informático (7 plazas) · Ayto. de Sevilla
+  buscar: '(?=.*sevilla)(?=.*analista informatic)'
+  hasta: 2027-12-31
+  fuentes: [bop-sevilla, boja, boe]
+
+- id: ts-informatica-prodetur-2026
+  nombre: Técnico/a Superior Informática · Prodetur (Diputación de Sevilla)
+  buscar: '(?=.*prodetur)(?=.*(informatic|admitid|tribunal|proceso selectivo|plaza))'
+  hasta: 2027-12-31
+  fuentes: [bop-sevilla, boe]
+
+- id: gestion-informatica-uca-2026
+  nombre: Gestión Universitaria, especialidad Informática (A2) · Universidad de Cádiz
+  buscar: '(?=.*universidad de cadiz)(?=.*(gestion universitaria|informatica))'
+  hasta: 2027-12-31
+  fuentes: [boja, bop-cadiz, boe]
+
+# ---------------------------------------------------------------------------------------------
+# Resto de España
+# ---------------------------------------------------------------------------------------------
+- id: alhambra-tecnico-informatico-2026
+  nombre: Técnico/a Informático/a (A2) · Ayto. de Alhambra (Ciudad Real)
+  buscar: '(?=.*alhambra)(?=.*(informatic|ofertas? de empleo|proceso selectivo|admitid|tribunal))'
+  hasta: 2027-12-31
+  fuentes: [bop-ciudadreal]
+
+- id: tm-informatica-unizar-2026
+  nombre: Escala de Técnicos Medios de Informática (A2) · Universidad de Zaragoza
+  buscar: '(?=.*zaragoza)(?=.*(tecnicos medios de informatica|escala.{0,40}informatica))'
+  hasta: 2027-12-31
+  fuentes: [boa, boe]
+
+- id: tsti-senado-2026
+  nombre: Técnico/a Superior de Tecnologías de la Información (TSTI2026) · Senado
+  buscar: '(?=.*senado)(?=.*tecnologias de la informacion)'
+  hasta: 2027-12-31
+  fuentes: [boe]
+
+- id: tecnico-tic-ull-2026-47-i
+  nombre: Técnico/a TIC con cargo a proyecto (ciberseguridad, 2026_47_I) · Universidad de La Laguna
+  buscar: '2026[ _-]?47[ _-]?i\b|(?=.*la laguna)(?=.*(ciberseguridad|tecnic[oa]s? tic))'
+  hasta: 2027-12-31
+  fuentes: [boc-canarias]
