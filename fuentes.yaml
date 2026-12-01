@@ -28,7 +28,7 @@
 - {id: dogc, nombre: DOGC (Cataluña), tipo: boletin, url: "https://dogc.gencat.cat/es/"}
 - {id: dogv, nombre: DOGV (C. Valenciana), tipo: boletin, url: "https://dogv.gva.es/es/"}
 - {id: doe, nombre: DOE (Extremadura), tipo: boletin, url: "https://doe.juntaex.es/"}
-- {id: dog, nombre: DOG (Galicia), tipo: boletin, url: "https://www.xunta.gal/diario-oficial-galicia"}
+- {id: dog, nombre: DOG (Galicia), tipo: boletin, url: "https://www.xunta.gal/diario-oficial-galicia/Welcome.do"}  # sin /Welcome.do los enlaces relativos salían sin /diario-oficial-galicia/ (404)
 - {id: bor, nombre: BOR (La Rioja), tipo: boletin, url: "https://web.larioja.org/bor-portada"}
 - {id: bocm, nombre: BOCM (Madrid), tipo: boletin, url: "https://www.bocm.es/"}
 - {id: borm, nombre: BORM (Murcia), tipo: boletin, url: "https://www.borm.es/"}
@@ -90,7 +90,7 @@
 # gijon.es está hecha con JavaScript: se lee su API (convocatorias de empleo que publica el Ayuntamiento,
 # incluidas las de otros organismos de Asturias), que trae la fecha de fin de plazo
 - {id: ayto-gijon, nombre: Ayuntamiento de Gijón (convocatorias de empleo), tipo: web, region: Asturias, url: "https://drupal.gijon.es/es/jsonapi/node/convocatorias?sort=-created&page[limit]=50", verificada: true}
-- {id: ayto-oviedo, nombre: Ayuntamiento de Oviedo, tipo: web, region: Asturias, url: "https://www.oviedo.es/"}
+- {id: ayto-oviedo, nombre: Ayuntamiento de Oviedo (convocatorias), tipo: web, region: Asturias, url: "https://sede.oviedo.es/convocatorias"}  # oviedo.es/ofertaempleopublico ya no existe
 - {id: ayto-aviles, nombre: Ayuntamiento de Avilés, tipo: web, region: Asturias, url: "https://aviles.es/"}
 - {id: emtusa, nombre: EMTUSA Gijón, tipo: web, region: Asturias, url: "https://www.emtusagijon.es/", activa: false}  # el servidor corta la conexión segura; integrada en gijon.es
 - {id: ema-gijon, nombre: EMA Gijón (aguas), tipo: web, region: Asturias, url: "https://www.emagijon.es/", activa: false}  # redirige a gijon.es (JavaScript): cubierta por ayto-gijon
@@ -122,7 +122,7 @@
 
 # ======================= WEBS: TODA ESPAÑA (solo informática) =======================
 - {id: incibe, nombre: INCIBE, tipo: web, url: "https://www.incibe.es/empleo", informatica: true, verificada: true}
-- {id: redes, nombre: Red.es, tipo: web, url: "https://www.red.es/es"}
+- {id: redes, nombre: Red.es (trabaja con nosotros), tipo: web, url: "https://www.red.es/es/sobre-nosotros/trabaja-con-nosotros"}  # la portada no trae enlaces sin JavaScript
 - {id: sepi, nombre: Portal de empleo SEPI, tipo: web, url: "https://www.sepi.es/"}
 - {id: renfe, nombre: Renfe, tipo: web, url: "https://www.renfe.com/es/es"}
 - {id: adif, nombre: Adif (plazo de solicitud abierto), tipo: web, url: "https://www.adif.es/empleo/oferta-empleo-publico/plazo-solicitud-abierto", activa: false}  # bloquea a los programas (403); sus plazas salen en el BOE

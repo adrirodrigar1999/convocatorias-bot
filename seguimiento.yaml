@@ -81,6 +81,8 @@
   excluir: 'universidad'
   hasta: 2027-12-31
   fuentes: [bopa, boe]
+  urls:
+    - https://sede.oviedo.es/convocatorias
 
 - id: tecnico-gestion-oviedo-2026
   nombre: Técnico/a de Gestión (A2) · Ayto. de Oviedo
@@ -88,6 +90,8 @@
   excluir: 'universidad|informatic|sistemas'
   hasta: 2027-12-31
   fuentes: [bopa]
+  urls:
+    - https://sede.oviedo.es/convocatorias
 
 # ---------------------------------------------------------------------------------------------
 # Castilla y León

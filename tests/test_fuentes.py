@@ -353,3 +353,60 @@ def test_casos_reales_que_se_colaban():
     e, _, _ = web.estado_plazo(f, "https://x.es/a", _sesion_falsa(
         "<p>Analista programador. Estado: Pruebas en curso. Plazo de solicitudes hasta el 17/12/2026</p>"), hoy)
     assert e == "cerrada"
+
+
+# --- Peticiones robustas: 429, conexión cortada, certificado mal instalado, 403 sin Referer ------------
+class _Resp:
+    def __init__(self, estado=200, cabeceras=None, contenido=b"<html>ok</html>"):
+        self.status_code, self.headers, self.content, self.url = estado, cabeceras or {}, contenido, "https://x.es/"
+
+    def raise_for_status(self):
+        if self.status_code >= 400:
+            import requests
+            raise requests.HTTPError(f"{self.status_code}")
+
+
+class _SesionGuion:
+    def __init__(self, guion):
+        self.guion, self.llamadas = list(guion), []
+
+    def get(self, url, headers=None, timeout=None, allow_redirects=True, verify=True):
+        self.llamadas.append((dict(headers or {}), verify))
+        paso = self.guion.pop(0)
+        if isinstance(paso, Exception):
+            raise paso
+        return paso
+
+
+def test_reintenta_429_y_conexion_cortada(monkeypatch):
+    import requests
+    from bot.fuentes import web
+    monkeypatch.setattr("time.sleep", lambda s: None)
+    s = _SesionGuion([_Resp(429, {"Retry-After": "1"}), requests.exceptions.ConnectionError("RemoteDisconnected"),
+                      _Resp(200)])
+    assert web._get(s, "https://bop.dipujaen.es/x").status_code == 200
+    assert len(s.llamadas) == 3
+
+
+def test_certificado_mal_instalado_se_lee_sin_verificar(monkeypatch):
+    import requests
+    from bot.fuentes import web
+    s = _SesionGuion([requests.exceptions.SSLError("CERTIFICATE_VERIFY_FAILED unable to get local issuer"),
+                      _Resp(200)])
+    assert web._get(s, "https://empleo.usal.es/").status_code == 200
+    assert s.llamadas[0][1] is True and s.llamadas[1][1] is False
+
+
+def test_403_se_repite_con_referer():
+    from bot.fuentes import web
+    s = _SesionGuion([_Resp(403), _Resp(200)])
+    assert web._get(s, "https://www.bopmalaga.es/edicto.php?x=1").status_code == 200
+    assert s.llamadas[1][0]["Referer"] == "https://www.bopmalaga.es/"
+
+
+def test_respeta_base_href():
+    from bot.fuentes import web
+    html = b'<html><head><base href="/diario-oficial-galicia/"></head><body>' \
+           b'<a href="mostrarContenido.do?ruta=/2026/20261201/Secciones4_gl.html">IV. Oposicions e concursos</a></body></html>'
+    items, _ = web._enlaces_html(html, "https://www.xunta.gal/diario-oficial-galicia")
+    assert items[0].url.startswith("https://www.xunta.gal/diario-oficial-galicia/mostrarContenido.do")

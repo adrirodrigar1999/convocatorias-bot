@@ -18,7 +18,7 @@ import re
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass, field
 from datetime import date
-from urllib.parse import urljoin, urlparse
+from urllib.parse import urlsplit, urljoin, urlparse
 
 import warnings
 
@@ -38,7 +38,17 @@ HEADERS = {
                    "Chrome/131.0 Safari/537.36"),
     "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
     "Accept-Language": "es-ES,es;q=0.9",
+    # Lo que manda un navegador de verdad: algunos cortafuegos (BOP Málaga, Burgos, U. León) rechazan
+    # las peticiones a las que les faltan estas cabeceras.
+    "Accept-Encoding": "gzip, deflate",
+    "Upgrade-Insecure-Requests": "1",
+    "Sec-Fetch-Dest": "document",
+    "Sec-Fetch-Mode": "navigate",
+    "Sec-Fetch-Site": "same-origin",
 }
+PAUSA_DOMINIO = 1.5      # segundos mínimos entre dos peticiones al mismo servidor (BOP Jaén da 429 si no)
+MAX_ESPERA_429 = 30      # como mucho se espera esto aunque el servidor pida más (Retry-After)
+_ultima_peticion: dict[str, float] = {}
 TIMEOUT = 40
 MAX_PDF_BYTES = 25 * 1024 * 1024
 MAX_PDF_PAGINAS = 12
@@ -446,6 +456,9 @@ def _es_nav(a) -> bool:
 
 def _enlaces_html(html: bytes, base: str) -> tuple[list[Item], str]:
     sopa = BeautifulSoup(html, "lxml")
+    etiqueta_base = sopa.find("base", href=True)
+    if etiqueta_base:   # <base href>: los enlaces relativos cuelgan de ahí, no de la URL de la página (DOG)
+        base = urljoin(base, etiqueta_base["href"])
     rss = ""
     for l in sopa.find_all("link", attrs={"rel": "alternate"}):
         if "rss" in (l.get("type") or "") or "atom" in (l.get("type") or ""):
@@ -516,6 +529,55 @@ def _sesion_antigua() -> requests.Session:
     return _sesion_tls_antiguo
 
 
+def _esperar_turno(url: str) -> None:
+    """No pedir dos páginas seguidas al mismo servidor: muchos boletines lo toman por un ataque."""
+    import time
+    dom = _dominio(url)
+    espera = _ultima_peticion.get(dom, 0) + PAUSA_DOMINIO - time.monotonic()
+    if espera > 0:
+        time.sleep(espera)
+    _ultima_peticion[dom] = time.monotonic()
+
+
+def _pedir(session: requests.Session, url: str, cabeceras: dict, verificar: bool) -> requests.Response:
+    """GET con reintentos: 429/503 (esperando lo que diga Retry-After), conexión cortada por el servidor y
+    certificados mal instalados (falta el intermedio: se repite sin verificar; son páginas públicas)."""
+    import time
+    ultimo = None
+    for intento in range(3):
+        _esperar_turno(url)
+        try:
+            r = session.get(url, headers=cabeceras, timeout=TIMEOUT, allow_redirects=True, verify=verificar)
+        except requests.exceptions.SSLError as e:
+            if not verificar or "CERTIFICATE_VERIFY_FAILED" not in str(e):
+                raise
+            log.info("%s: certificado mal instalado; se lee sin verificar", _dominio(url))
+            verificar, ultimo = False, e
+            continue
+        except (requests.exceptions.ConnectionError, requests.exceptions.ChunkedEncodingError) as e:
+            ultimo = e
+            time.sleep(3 * (intento + 1))
+            continue
+        estado = getattr(r, "status_code", 200)
+        if estado in (429, 503) and intento < 2:
+            try:
+                espera = float(r.headers.get("Retry-After", ""))
+            except ValueError:
+                espera = 5 * (intento + 1)
+            time.sleep(min(max(espera, 2), MAX_ESPERA_429))
+            continue
+        if estado == 403 and intento == 0 and "Referer" not in cabeceras:
+            # algunos servidores solo sirven el documento si vienes de su propia web
+            cabeceras = {**cabeceras, "Referer": f"{urlsplit(url).scheme}://{urlsplit(url).netloc}/"}
+            continue
+        r.raise_for_status()
+        return r
+    if ultimo:
+        raise ultimo
+    r.raise_for_status()
+    return r
+
+
 def _get(session: requests.Session, url: str, verificar: bool = True,
          tls_antiguo: bool = False) -> requests.Response:
     if tls_antiguo:
@@ -524,8 +586,7 @@ def _get(session: requests.Session, url: str, verificar: bool = True,
     if "/api/" in url.lower():   # APIs (p. ej. BOP Ourense): si se pide HTML/XML devuelven XML
         cabeceras = {**HEADERS, "Accept": "application/json, */*;q=0.5"}
     for _ in range(3):
-        r = session.get(url, headers=cabeceras, timeout=TIMEOUT, allow_redirects=True, verify=verificar)
-        r.raise_for_status()
+        r = _pedir(session, url, cabeceras, verificar)
         sig = _redireccion_html(r)
         if not sig or sig == r.url:
             return r
